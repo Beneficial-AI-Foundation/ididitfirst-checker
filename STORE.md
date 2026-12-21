@@ -35,6 +35,12 @@ Lean 4.36.0 checks eleven proofs about the checker’s own decisions. Expect war
 
 Use a Linux x86-64 terminal with glibc, GNU MP (libgmp.so.10), curl and trusted system certificates. Follow the README to check the signed checksum, unpack with tar and gzip, and run ./baif-verify-lean --help. Keep the checksum to identify the build. There is no --version option.
 
+## Icon
+
+512 × 512, the I Did It First website's logo mark:
+
+![I Did It First icon](ididitfirst-icon-512.png)
+
 ## Screenshot
 
 Sample output for a Sepolia test record:
