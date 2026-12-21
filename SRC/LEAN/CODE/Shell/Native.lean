@@ -8,7 +8,7 @@ open Checker
 namespace Shell
 
 /-- The program's version. This is the only place it is written: change it here for a release. -/
-def version : String := "0.1.0"
+def version : String := "1.0.0"
 
 /-- What `--version` and `-V` print: the program's name, its version and the version of Lean
 whose runtime is built into it. -/

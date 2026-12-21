@@ -17,7 +17,8 @@ financial decision on this result alone.
 
 ## Run on Linux x86-64
 
-Linux x86-64 is the only download target. Use a terminal on a system like
+There are downloads for Linux x86-64, macOS on Apple silicon and Windows
+x86-64; the last two are described [below](#run-on-macos-or-windows). Use a terminal on a system like
 Debian 12 with glibc, GNU MP (`libgmp.so.10`), a recent `curl` on your
 command search path and trusted system certificates. The Debian packages
 are `libc6`, `libgmp10`, `curl` and `ca-certificates`. The steps below
@@ -44,6 +45,33 @@ version it was built with. To identify the exact build, also keep the
 download checksum.
 Each run starts fresh. The command saves no settings or work. To uninstall,
 keep your files and remove the unpacked program directory.
+
+### Run on macOS or Windows
+
+On a Mac with Apple silicon and macOS 14 or later, the archive is
+`baif-verify-lean-macos-arm64.zip`. The system's own `curl` and
+certificates are used. Unpack it in Terminal, not by double-clicking the
+program, and run it from its directory:
+
+```sh
+unzip baif-verify-lean-macos-arm64.zip
+cd baif-verify-lean
+./baif-verify-lean --version
+```
+
+On Windows 10 (version 1803 or later) or 11 on x86-64, the archive is
+`baif-verify-lean-windows-x86_64.zip`, and `baif-verify-lean-Setup.exe`
+installs the same files for your user and adds the program to your PATH.
+The `curl.exe` that comes with Windows is used. In PowerShell, after
+unpacking the archive:
+
+```powershell
+cd baif-verify-lean
+.\baif-verify-lean --version
+```
+
+Everything below applies to all three; on Windows write
+`.\baif-verify-lean` where the examples say `./baif-verify-lean`.
 
 Use the saved `evidence.json` file (a text file of named values in the
 I Did It First version 1 format). If you have a ZIP from **Download
@@ -265,7 +293,7 @@ Python 3, curl, a [fixed fixture](SRC/TEST/fixture.json) and a local
 server. They require permission to open a local socket.
 See the [changelog](SRC/DOC/CHANGELOG.md) for changes to earlier behavior.
 
-### Linux release checks
+### Release checks
 
 The [packaging script](SRC/packaging/linux/build.sh) needs the unpacked
 Linux toolchain and the system libraries listed above, plus GNU binutils,
@@ -288,6 +316,18 @@ cmp "$work/first/$archive" "$work/second/$archive"
 tar -xzf "$work/first/$archive" -C "$work"
 python3 SRC/TEST/test_cli.py --binary "$work/baif-verify-lean/baif-verify-lean"
 sha256sum "$work/first/$archive"
+```
+
+On macOS (Apple silicon, Lean 4.36.0 from elan) and Windows (with the
+pinned Lean and embedded Python zips from `veriapps-build.toml` in one
+directory), the same staged sources and guard are built by
+[`SRC/packaging/macos/build.sh`](SRC/packaging/macos/build.sh) and
+[`SRC/packaging/windows/build.ps1`](SRC/packaging/windows/build.ps1).
+Both link Lean's runtime and GNU MP statically and pack a zip with
+[`SRC/packaging/pack_zip.py`](SRC/packaging/pack_zip.py).
+
+```sh
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) bash SRC/packaging/macos/build.sh unused "$work/mac"
 ```
 
 Before relying on a published build, verify the release certificate for

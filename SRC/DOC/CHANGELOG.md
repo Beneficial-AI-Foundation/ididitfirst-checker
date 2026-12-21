@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-Changes since [1809b98](https://github.com/Beneficial-AI-Foundation/baif-verify-lean/commit/1809b98166c520f5b7122a5401d8d2cb83f144ec).
+* Add `--version` and `-V`. Given as the only argument, either prints the
+  program's name, its version and the Lean version, and exits 0. The
+  version is written in one place, `SRC/LEAN/CODE/Shell/Native.lean`.
+  The help text is unchanged.
+* Add downloads for macOS on Apple silicon and Windows x86-64, built by
+  `SRC/packaging/macos/build.sh` and `SRC/packaging/windows/build.ps1` from
+  the same staged sources and guard as the Linux download. The checker's
+  code, specifications and proofs are unchanged.
+
+## 0.1.0
+
+Released at ed6fb4f. Changes since [1809b98](https://github.com/Beneficial-AI-Foundation/baif-verify-lean/commit/1809b98166c520f5b7122a5401d8d2cb83f144ec).
 
 * After reading the evidence JSON, reject a selected fingerprint that
   does not decode to exactly 32 bytes. This gives exit 2 before reading
@@ -31,7 +42,3 @@ Changes since [1809b98](https://github.com/Beneficial-AI-Foundation/baif-verify-
 * Pin Lean and Mathlib 4.36.0, check explicit overrides and unsafe
   declarations during packaging, and add local proof and CLI regression
   checks. See the [build instructions](../../README.md#review-and-build).
-* Add `--version` and `-V`. Given as the only argument, either prints the
-  program's name, its version and the Lean version, and exits 0. The
-  version is written in one place, `SRC/LEAN/CODE/Shell/Native.lean`.
-  The help text is unchanged.

@@ -1,7 +1,7 @@
 # Third-party notices
 
 The checker's Apache 2.0 licence is in `LICENSE` at the top level of the
-source repository and the unpacked Linux download. The paths under
+source repository and every unpacked download. The paths under
 `notices/` below are relative to this file in both places.
 
 ## Linux download
@@ -23,6 +23,18 @@ source repository and the unpacked Linux download. The paths under
   ordinary local build links the toolchain's static GNU MP instead.
 * [curl](https://curl.se/) runs as a separate system command. You supply it
   and the trusted certificates. No copy is in the download.
+
+## macOS and Windows downloads
+
+* Lean 4.36.0 and libuv, as for Linux above.
+* [GNU MP](https://gmplib.org/) from the Lean 4.36.0 toolchain is linked
+  into the program statically. See `notices/LGPL-3` and `notices/GPL-3`.
+  To use a modified GNU MP, build the program from this source with the
+  build script for that system and a toolchain whose GNU MP you replaced;
+  the scripts are in `SRC/packaging/` of the source repository.
+* The program uses the operating system's own C library and, as a separate
+  command, the `curl` that comes with macOS or Windows. No copy is in the
+  download.
 
 ## Proofs
 
