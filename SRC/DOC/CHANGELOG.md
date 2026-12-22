@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* On Windows, start the `curl.exe` that comes with Windows by its full
+  path. Before, Windows looked for `curl` in the program's own folder and
+  the current folder first. Linux and macOS are unchanged.
+
 ## 1.0.0
 
 * Add `--version` and `-V`. Given as the only argument, either prints the

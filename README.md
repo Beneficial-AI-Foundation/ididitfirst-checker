@@ -62,8 +62,8 @@ cd baif-verify-lean
 On Windows 10 (version 1803 or later) or 11 on x86-64, the archive is
 `baif-verify-lean-windows-x86_64.zip`, and `baif-verify-lean-Setup.exe`
 installs the same files for your user and adds the program to your PATH.
-The `curl.exe` that comes with Windows is used. In PowerShell, after
-unpacking the archive:
+The checker always starts the `curl.exe` that comes with Windows, by its
+full path. In PowerShell, after unpacking the archive:
 
 ```powershell
 cd baif-verify-lean

@@ -8,8 +8,10 @@ import argparse
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -237,6 +239,13 @@ class Checker(unittest.TestCase):
                 chain = self.report(2, "unavailable", mode=mode)
                 expected = "pruned" if mode == "no_receipt" else "provider_unreachable"
                 self.assertEqual(chain["reason"], expected)
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_windows_curl(self):
+        # Another program called curl.exe in the current folder must not be started.
+        other = Path(os.environ["SystemRoot"], "System32", "whoami.exe")
+        shutil.copy(other, self.folder / "curl.exe")
+        self.report(0, "pdf_confirmed", "--pdf", "sample.pdf")
 
     def test_version(self):
         source = (HERE.parent / "LEAN/CODE/Shell/Native.lean").read_text()
