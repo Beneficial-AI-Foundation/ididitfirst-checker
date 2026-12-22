@@ -30,6 +30,14 @@ def unsetVars : Array (String × Option String) :=
     "http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY",
     "no_proxy", "NO_PROXY", "CURL_HOME", "XDG_CONFIG_HOME", "HOME", "NETRC"].map fun n => (n, none)
 
+/-- The curl to start. Windows looks for a bare name in the program's own folder and the current
+folder first, so there the full path names the copy that comes with Windows. Other systems use the
+command search path alone. -/
+def curlCommand : IO String := do
+  if !System.Platform.isWindows then return "curl"
+  let windows := (← IO.getEnv "SystemRoot").getD "C:\\Windows"
+  return windows ++ "\\System32\\curl.exe"
+
 /-- Bytes as a path, when they are UTF-8 text. -/
 def pathOf (path : List UInt8) : Option String :=
   String.fromUTF8? (ByteArray.mk path.toArray)
@@ -98,8 +106,8 @@ def main (args : List String) : IO UInt32 := do
     if !CurlArgs.carriable url body then return .failed  -- refused before curl runs
     try
       let child ← IO.Process.spawn {
-        cmd := "curl", args := curlFlags, stdin := .piped, stdout := .piped, stderr := .null,
-        env := unsetVars }
+        cmd := ← curlCommand, args := curlFlags, stdin := .piped, stdout := .piped,
+        stderr := .null, env := unsetVars }
       let (stdin, child) ← child.takeStdin
       sendConfig stdin (CurlArgs.config url body)
       match ← readCapped child.stdout (CurlArgs.readLimit + 9) with
