@@ -114,15 +114,15 @@ class Checker(unittest.TestCase):
         self.folder = Path(temp.name)
         (self.folder / "sample.pdf").write_bytes(PDF)
 
-    def invoke(self, *args, evidence=FINAL, mode="normal"):
+    def invoke(self, *args, evidence=FINAL, mode="normal", binary=None, env=None):
         path = self.folder / "missing.json"
         if evidence is not MISSING:
             path = self.folder / "evidence.json"
             path.write_text(json.dumps(evidence))
         url = f"http://127.0.0.1:{self.node.server_port}/{mode}"
         self.node.connections = 0
-        p = subprocess.run([BINARY, path.name, "--rpc", url, *args], cwd=self.folder,
-                           capture_output=True, text=True, timeout=15)
+        p = subprocess.run([binary or BINARY, path.name, "--rpc", url, *args], cwd=self.folder,
+                           capture_output=True, text=True, timeout=15, env=env)
         self.assertNotIn("python", p.stderr.lower())
         return p
 
@@ -242,10 +242,50 @@ class Checker(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows only")
     def test_windows_curl(self):
-        # Another program called curl.exe in the current folder must not be started.
+        # Another program called curl.exe must not be started: its output would fail the check.
+        # Windows looks for a bare name beside the program and in the current folder first, and
+        # on PATH only after its own folders, so the PATH case passes either way.
         other = Path(os.environ["SystemRoot"], "System32", "whoami.exe")
+        app, path = self.folder / "app", self.folder / "path"
+        for folder in (app, path):
+            folder.mkdir()
+            shutil.copy(other, folder / "curl.exe")
+        binary = shutil.copy(BINARY, app)
+        env = dict(os.environ, PATH=f"{path}{os.pathsep}{os.environ['PATH']}")
+        for place, kwargs in (("beside the program", dict(binary=binary)), ("on PATH", dict(env=env))):
+            with self.subTest(place=place):
+                self.report(0, "pdf_confirmed", "--pdf", "sample.pdf", **kwargs)
         shutil.copy(other, self.folder / "curl.exe")
-        self.report(0, "pdf_confirmed", "--pdf", "sample.pdf")
+        with self.subTest(place="in the current folder"):
+            self.report(0, "pdf_confirmed", "--pdf", "sample.pdf")
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_windows_system_root(self):
+        # curl.exe is started from the Windows folder that SystemRoot names, wherever that is;
+        # here a junction stands for a Windows folder elsewhere. Windows' own curl connects only
+        # with a working SystemRoot, so a missing or empty value would fail anyway. "Windows",
+        # "C:Windows" and "\Windows" would not: they reach a Windows folder through a junction in
+        # the current folder or through the current drive, so they show such values are refused.
+        windows = os.environ["SystemRoot"]
+        base = {k: v for k, v in os.environ.items() if k.upper() != "SYSTEMROOT"}
+        elsewhere = self.folder / "Windows elsewhere"
+        for link in (elsewhere, self.folder / "Windows"):
+            subprocess.run([os.environ["ComSpec"], "/c", "mklink", "/J", str(link), windows],
+                           check=True, capture_output=True)
+            self.addCleanup(os.rmdir, link)  # removes the junction, not the folder it names
+        with self.subTest(SystemRoot="a Windows folder elsewhere"):
+            if not str(elsewhere).isascii():  # refused, like the checker refuses any such path
+                self.skipTest("the temporary folder's path is not ASCII")
+            self.report(0, "pdf_confirmed", "--pdf", "sample.pdf",
+                        env=dict(base, SystemRoot=str(elsewhere)))
+        empty = self.folder / "empty"  # a folder without curl.exe: no other is tried
+        empty.mkdir()
+        for value in ("Windows", "C:Windows", r"\Windows", None, "", str(empty)):
+            with self.subTest(SystemRoot=value):
+                env = base if value is None else dict(base, SystemRoot=value)
+                chain = self.report(2, "unavailable", "--pdf", "sample.pdf", env=env)
+                self.assertEqual(chain["reason"], "provider_unreachable")
+                self.assertEqual(self.node.connections, 0)
 
     def test_version(self):
         source = (HERE.parent / "LEAN/CODE/Shell/Native.lean").read_text()

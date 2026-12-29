@@ -62,8 +62,12 @@ cd baif-verify-lean
 On Windows 10 (version 1803 or later) or 11 on x86-64, the archive is
 `baif-verify-lean-windows-x86_64.zip`, and `baif-verify-lean-Setup.exe`
 installs the same files for your user and adds the program to your PATH.
-The checker always starts the `curl.exe` that comes with Windows, by its
-full path. In PowerShell, after unpacking the archive:
+The checker starts `curl.exe` by its full path, in the `System32` folder
+of the Windows folder that the `SystemRoot` environment variable names,
+and never looks for it elsewhere. If `SystemRoot` is missing or is not a
+local path such as `C:\Windows` (a drive letter, then ASCII folder names),
+no curl is started and the check is `unavailable`. In PowerShell, after
+unpacking the archive:
 
 ```powershell
 cd baif-verify-lean
@@ -255,8 +259,9 @@ Tests provide examples. They cannot guarantee how a real node will behave.
   the planned result. That whole process has no end-to-end proof.
 * You rely on the rules written down in Lean, its proof checker, compiler,
   libraries and runtime, the build tools, operating system, hardware,
-  curl and the software that protects HTTPS connections. No claim bounds
-  total time or memory use.
+  curl and the software that protects HTTPS connections. On Windows you
+  also trust the `SystemRoot` the checker starts with, which names the
+  folder its curl comes from. No claim bounds total time or memory use.
 
 ## Review and build
 

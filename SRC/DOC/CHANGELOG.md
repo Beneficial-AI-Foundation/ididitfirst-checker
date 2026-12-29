@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-* On Windows, start the `curl.exe` that comes with Windows by its full
-  path. Before, Windows looked for `curl` in the program's own folder and
-  the current folder first. Linux and macOS are unchanged.
+* On Windows, start `curl.exe` by its full path, in the `System32` folder
+  of the Windows folder that `SystemRoot` names. Before, Windows looked for
+  `curl` in the program's own folder and the current folder first. If
+  `SystemRoot` is missing or is not a local path such as `C:\Windows` (a
+  drive letter, then ASCII folder names), no curl is started and the check
+  is `unavailable` (`provider_unreachable`). Linux and macOS are unchanged.
 
 ## 1.0.0
 

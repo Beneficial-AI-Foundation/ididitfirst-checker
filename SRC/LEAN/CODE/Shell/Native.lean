@@ -30,13 +30,29 @@ def unsetVars : Array (String × Option String) :=
     "http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY",
     "no_proxy", "NO_PROXY", "CURL_HOME", "XDG_CONFIG_HOME", "HOME", "NETRC"].map fun n => (n, none)
 
-/-- The curl to start. Windows looks for a bare name in the program's own folder and the current
-folder first, so there the full path names the copy that comes with Windows. Other systems use the
-command search path alone. -/
-def curlCommand : IO String := do
-  if !System.Platform.isWindows then return "curl"
-  let windows := (← IO.getEnv "SystemRoot").getD "C:\\Windows"
-  return windows ++ "\\System32\\curl.exe"
+/-- Whether `path` is an absolute folder path on a drive, such as `C:\Windows` or `D:\Win 11`: a
+drive letter, a colon and a backslash, then names separated by single backslashes. Each name is
+printable ASCII other than `< > : " / \ | ? *`, and is not `.` or `..`. This rules out relative
+paths, a drive's current folder (`C:Windows`), the current drive's root (`\Windows`), network and
+device paths (`\\server\share`, `\\?\C:\`) and a trailing backslash. -/
+def isWindowsRoot (path : String) : Bool :=
+  match path.toList with
+  | d :: ':' :: '\\' :: rest =>
+    d.isAlpha && ((String.ofList rest).splitOn "\\").all fun name =>
+      name != "" && name != "." && name != ".." &&
+        name.all fun c => ' ' ≤ c && c ≤ '~' && !"<>:\"/\\|?*".contains c
+  | _ => false
+
+/-- The curl to start, or `none` when there is none to trust. Other systems use `curl` from the
+command search path. Windows looks for a bare name in the program's own folder and the current
+folder first, so there it is `System32\curl.exe` in the Windows folder that `SystemRoot` names, by
+its full path, and `none` unless `SystemRoot` is an absolute folder path (`isWindowsRoot`). The
+checker trusts the `SystemRoot` it is started with, as it trusts the rest of its environment; the
+check only refuses values that would let Windows look for curl somewhere else. -/
+def curlCommand : IO (Option String) := do
+  if !System.Platform.isWindows then return some "curl"
+  let some root ← IO.getEnv "SystemRoot" | return none
+  return if isWindowsRoot root then some (root ++ "\\System32\\curl.exe") else none
 
 /-- Bytes as a path, when they are UTF-8 text. -/
 def pathOf (path : List UInt8) : Option String :=
@@ -104,10 +120,11 @@ def main (args : List String) : IO UInt32 := do
   let request (url : List UInt8) (q : Question) : IO HttpReply := do
     let body := requestBody q
     if !CurlArgs.carriable url body then return .failed  -- refused before curl runs
+    let some curl ← curlCommand | return .failed  -- no curl to trust: as if it did not start
     try
       let child ← IO.Process.spawn {
-        cmd := ← curlCommand, args := curlFlags, stdin := .piped, stdout := .piped,
-        stderr := .null, env := unsetVars }
+        cmd := curl, args := curlFlags, stdin := .piped, stdout := .piped, stderr := .null,
+        env := unsetVars }
       let (stdin, child) ← child.takeStdin
       sendConfig stdin (CurlArgs.config url body)
       match ← readCapped child.stdout (CurlArgs.readLimit + 9) with
